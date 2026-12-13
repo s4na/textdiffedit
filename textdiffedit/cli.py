@@ -23,6 +23,7 @@ class GitHubBody:
         if not match or match.group(3) != expected:
             raise EditError(f"Expected a GitHub {expected} URL")
         owner, repo, _, number = match.groups()
+        self.kind = kind
         self.path = f"repos/{owner}/{repo}/{'pulls' if expected == 'pull' else 'issues'}/{number}"
 
     def request(self, *args, input_text=None):
@@ -40,6 +41,8 @@ class GitHubBody:
 
     def fetch(self):
         data = self.request()
+        if self.kind == "gh-issue-body" and "pull_request" in data:
+            raise EditError("This issue number is a pull request; use gh-pr-body with the pull URL")
         return data["body"] or ""
 
     def update(self, body):

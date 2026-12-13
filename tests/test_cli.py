@@ -54,6 +54,14 @@ class CommandTests(unittest.TestCase):
         self.args = ["gh-issue-body", "https://github.com/a/b/issues/1",
                      "--replace", "1:1", "--expect", str(self.old), "--with", str(self.new)]
 
+    @patch("subprocess.run")
+    @patch("sys.stderr", new_callable=io.StringIO)
+    def test_issue_provider_rejects_a_pull_request_even_with_yes(self, stderr, run):
+        run.return_value.stdout = '{"body":"旧文\\r\\n","pull_request":{}}'
+        self.assertEqual(main(self.args + ["--yes"]), 1)
+        self.assertIn("gh-pr-body", stderr.getvalue())
+        run.assert_called_once()
+
     @patch("textdiffedit.cli.GitHubBody")
     def test_preserves_crlf_and_unicode(self, factory):
         provider = factory.return_value
